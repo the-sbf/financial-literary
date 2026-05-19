@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Five Days, R200 — SBF</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#FBF6EC;
+  --surface:#FFFFFF;
+  --ink:#27265F;
+  --ink-soft:#5B5A87;
+  --muted:#7D7B9A;
+  --red:#BF1717;
+  --gold:#F7B41B;
+  --gold-soft:#FCE7AA;
+  --sky:#84D3F1;
+  --sky-soft:#D8F0FA;
+  --border:#E8E0CC;
+  --shadow:0 4px 16px rgba(39,38,95,0.08);
+  --shadow-lg:0 10px 30px rgba(39,38,95,0.14);
+  --r:14px;
+  --r-sm:10px;
+  --font-d:'SF Pro Display','Helvetica Neue',Arial,sans-serif;
+  --font-b:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif;
+  --font-num:'SF Mono','Menlo','Consolas',monospace;
+}
+html,body{height:100%;}
+body{
+  font-family:var(--font-b);
+  background:var(--bg);
+  color:var(--ink);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.app{
+  width:min(100%, 980px);
+  height:100%;
+  max-height:640px;
+  display:flex;
+  flex-direction:column;
+  padding:14px 18px 16px;
+  position:relative;
+  margin:0 auto;
+}
+
+/* ─── Top bar ─── */
+.topbar{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:10px;
+}
+.balance{
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--r);
+  padding:8px 14px;
+  display:flex;
+  flex-direction:column;
+  min-width:130px;
+  box-shadow:var(--shadow);
+  transition:background 0.3s, border-color 0.3s;
+}
+.balance.flash{background:var(--gold-soft);border-color:var(--gold);}
+.balance.low .bal-num{color:#C68A0F;}
+.balance.neg .bal-num{color:#C68A0F;}
+.bal-label{font-size:0.65rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);font-weight:700;}
+.bal-num{font-family:var(--font-num);font-size:1.5rem;font-weight:700;color:var(--ink);letter-spacing:-0.02em;font-variant-numeric:tabular-nums;}
+.daystep{flex:1;display:flex;align-items:center;gap:6px;}
+.dot{
+  width:10px;height:10px;border-radius:50%;
+  background:#E0D8C2;
+  transition:background 0.3s, transform 0.3s;
+}
+.dot.done{background:var(--ink);}
+.dot.now{background:var(--red);transform:scale(1.3);box-shadow:0 0 0 4px rgba(191,23,23,0.15);}
+.daylabel{
+  font-family:var(--font-d);
+  font-size:0.7rem;
+  font-weight:700;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-left:auto;
+}
+
+/* ─── Stage ─── */
+.stage{
+  flex:1;
+  display:flex;
+  gap:14px;
+  overflow:hidden;
+  min-height:0;
+}
+
+/* Screens */
+.screen{
+  flex:1;
+  display:none;
+  flex-direction:row;
+  gap:14px;
+  animation:fade 0.45s ease both;
+  min-height:0;
+}
+.screen.active{display:flex;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* Left scenario / right choices layout */
+#scr-scenario{align-items:center;justify-content:center;max-width:900px;width:100%;margin:0 auto;}
+.scenario{
+  flex:0 1 520px;
+  max-width:520px;
+  align-self:center;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--r);
+  padding:18px 20px;
+  display:flex;
+  flex-direction:column;
+  overflow-y:auto;
+  box-shadow:var(--shadow);
+}
+.day-tag{
+  display:inline-block;
+  align-self:flex-start;
+  background:var(--ink);
+  color:#fff;
+  font-family:var(--font-d);
+  font-size:0.62rem;
+  font-weight:800;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  padding:4px 10px;
+  border-radius:6px;
+  margin-bottom:8px;
+}
+.scenario-title{
+  font-family:var(--font-d);
+  font-size:1.15rem;
+  font-weight:800;
+  line-height:1.2;
+  color:var(--ink);
+  margin-bottom:8px;
+}
+.scenario-body{
+  font-size:0.93rem;
+  line-height:1.55;
+  color:var(--ink-soft);
+}
+.scenario-body p+p{margin-top:8px;}
+
+.choices{
+  flex:0 1 360px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  overflow-y:auto;
+  align-self:center;
+}
+.choice{
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--r-sm);
+  padding:11px 14px;
+  text-align:left;
+  cursor:pointer;
+  font-family:var(--font-b);
+  color:var(--ink);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  transition:all 0.15s ease;
+  box-shadow:var(--shadow);
+}
+.choice:hover{border-color:var(--ink);transform:translateY(-1px);}
+.choice:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+.choice-text{
+  font-size:0.88rem;
+  line-height:1.35;
+  font-weight:500;
+  flex:1;
+}
+.choice-cost{
+  font-family:var(--font-num);
+  font-size:0.88rem;
+  font-weight:700;
+  color:var(--red);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.choice-cost.zero{color:var(--ink-soft);}
+
+/* Outcome screen */
+#scr-outcome{align-items:center;justify-content:center;}
+.outcome{
+  width:100%;
+  max-width:640px;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--r);
+  padding:22px 24px;
+  display:flex;
+  flex-direction:column;
+  box-shadow:var(--shadow);
+}
+.outcome-pick{
+  background:var(--sky-soft);
+  border-left:4px solid var(--sky);
+  padding:10px 14px;
+  border-radius:8px;
+  font-size:0.9rem;
+  font-weight:600;
+  color:var(--ink);
+  margin-bottom:14px;
+}
+.outcome-text{
+  font-size:1rem;
+  line-height:1.55;
+  color:var(--ink);
+  margin-bottom:18px;
+}
+.outcome .actions{margin-top:0;}
+
+/* Trade-Off Machine */
+.tom{
+  flex:1;
+  background:linear-gradient(135deg, #FFF8E0 0%, #FCE7AA 100%);
+  border:1.5px solid var(--gold);
+  border-radius:var(--r);
+  padding:20px 24px;
+  display:flex;
+  flex-direction:column;
+  box-shadow:var(--shadow-lg);
+  overflow-y:auto;
+}
+.tom-mark{
+  font-family:var(--font-d);
+  font-size:0.7rem;
+  font-weight:800;
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  color:#9A6B00;
+  margin-bottom:6px;
+}
+.tom-head{
+  font-family:var(--font-d);
+  font-size:1.3rem;
+  font-weight:800;
+  font-style:italic;
+  color:var(--ink);
+  margin-bottom:10px;
+}
+.tom-body{
+  font-size:0.95rem;
+  line-height:1.55;
+  color:var(--ink);
+  margin-bottom:10px;
+}
+.tom-list{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px 16px;
+  background:rgba(255,255,255,0.5);
+  border:1px solid rgba(154,107,0,0.25);
+  border-radius:10px;
+  padding:10px 14px;
+  margin-bottom:10px;
+}
+.tom-list li{
+  list-style:none;
+  font-size:0.9rem;
+  color:var(--ink);
+  font-weight:500;
+  line-height:1.4;
+}
+.tom-close{
+  font-size:0.9rem;
+  line-height:1.5;
+  color:var(--ink-soft);
+  margin-bottom:auto;
+  font-style:italic;
+}
+
+/* Final screen */
+.final{
+  flex:1;
+  display:flex;
+  gap:14px;
+  min-height:0;
+}
+.final-left{
+  flex:1;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:var(--r);
+  padding:18px 20px;
+  overflow-y:auto;
+  box-shadow:var(--shadow);
+}
+.final-right{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  overflow:hidden;
+}
+.final-head{
+  font-family:var(--font-d);
+  font-size:1.4rem;
+  font-weight:800;
+  color:var(--ink);
+  margin-bottom:8px;
+  line-height:1.1;
+}
+.final-balance{
+  background:var(--ink);
+  color:#fff;
+  border-radius:12px;
+  padding:14px 18px;
+  margin-bottom:14px;
+  text-align:center;
+}
+.final-balance.neg{background:var(--gold);color:#5C3F00;}
+.final-balance .lbl{font-size:0.65rem;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;opacity:0.75;}
+.final-balance .num{font-family:var(--font-num);font-size:2rem;font-weight:800;letter-spacing:-0.02em;margin-top:2px;}
+.timeline{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.tl-row{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  font-size:0.85rem;
+  padding:6px 0;
+  border-bottom:1px dashed var(--border);
+}
+.tl-day{
+  font-family:var(--font-d);
+  font-size:0.65rem;
+  font-weight:800;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--red);
+  width:54px;
+  flex-shrink:0;
+}
+.tl-text{flex:1;color:var(--ink);line-height:1.35;}
+.tl-amt{
+  font-family:var(--font-num);
+  font-size:0.85rem;
+  font-weight:700;
+  color:var(--ink-soft);
+  font-variant-numeric:tabular-nums;
+}
+.tl-amt.spend{color:var(--red);}
+.tl-total{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:2px solid var(--ink);
+  display:flex;
+  justify-content:space-between;
+  font-family:var(--font-d);
+  font-weight:800;
+  font-size:0.95rem;
+  color:var(--ink);
+}
+.skill-card{
+  background:var(--sky-soft);
+  border:1.5px solid var(--sky);
+  border-radius:var(--r);
+  padding:16px 18px;
+  box-shadow:var(--shadow);
+  animation:reveal 0.7s 0.2s ease both;
+}
+@keyframes reveal{from{opacity:0;transform:scale(0.94);}to{opacity:1;transform:none;}}
+.skill-dot{
+  display:inline-block;
+  width:10px;height:10px;border-radius:50%;
+  background:var(--red);
+  margin-right:8px;
+  vertical-align:middle;
+}
+.skill-name{
+  font-family:var(--font-d);
+  font-size:1.05rem;
+  font-weight:800;
+  color:var(--ink);
+  display:inline-block;
+  vertical-align:middle;
+}
+.skill-desc{
+  font-size:0.85rem;
+  line-height:1.5;
+  color:var(--ink-soft);
+  margin-top:6px;
+}
+
+/* Footer actions */
+.actions{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:10px;
+  gap:8px;
+}
+.btn{
+  background:var(--red);
+  color:#fff;
+  border:none;
+  border-radius:var(--r-sm);
+  padding:10px 22px;
+  font-family:var(--font-d);
+  font-size:0.85rem;
+  font-weight:800;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:all 0.15s ease;
+  box-shadow:var(--shadow);
+}
+.btn:hover{background:#9e1010;transform:translateY(-1px);}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+.btn.gold{background:var(--gold);color:#3D2A00;}
+.btn.gold:hover{background:#E5A30D;}
+
+/* Intro screen */
+#scr-intro{
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:0 8%;
+}
+.intro-eyebrow{
+  font-family:var(--font-d);
+  font-size:0.72rem;
+  font-weight:800;
+  letter-spacing:0.24em;
+  text-transform:uppercase;
+  color:var(--red);
+  margin-bottom:10px;
+}
+.intro-title{
+  font-family:var(--font-d);
+  font-size:clamp(2.4rem,6vw,3.6rem);
+  font-weight:900;
+  line-height:0.95;
+  letter-spacing:-0.02em;
+  color:var(--ink);
+  margin-bottom:14px;
+}
+.intro-title .gold{color:var(--gold);}
+.intro-body{
+  font-size:1rem;
+  line-height:1.6;
+  color:var(--ink-soft);
+  max-width:560px;
+  margin-bottom:24px;
+}
+.intro-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:99px;
+  padding:8px 18px;
+  margin-bottom:24px;
+  box-shadow:var(--shadow);
+}
+.intro-pill .lbl{font-size:0.7rem;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:var(--muted);}
+.intro-pill .num{font-family:var(--font-num);font-size:1.1rem;font-weight:800;color:var(--ink);}
+
+/* Mobile portrait fallback */
+@media (max-width:700px) and (orientation:portrait){
+  .stage .screen{flex-direction:column;}
+  .final{flex-direction:column;}
+  .tom-list{grid-template-columns:1fr;}
+  .scenario{flex:0 0 auto;max-width:100%;width:100%;}
+  .choices{flex:0 0 auto;}
+}
+/* Short viewports */
+@media (max-height:430px){
+  .scenario-body{font-size:0.86rem;}
+  .choice-text{font-size:0.83rem;}
+  .bal-num{font-size:1.3rem;}
+  .intro-body{font-size:0.9rem;}
+}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- Top bar (hidden on intro) -->
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="balance" id="balanceBox" aria-live="polite">
+      <span class="bal-label">Balance</span>
+      <span class="bal-num" id="balNum">R200.00</span>
+    </div>
+    <div class="daystep" id="daystep" aria-hidden="true"></div>
+    <div class="daylabel" id="dayLabel">Wednesday</div>
+  </div>
+
+  <div class="stage">
+
+    <!-- INTRO -->
+    <div class="screen active" id="scr-intro">
+      <div class="intro-eyebrow">Financial Literacy</div>
+      <h1 class="intro-title">Five Days. <span class="gold">R200.</span></h1>
+      <div class="intro-pill">
+        <span class="lbl">You have</span>
+        <span class="num">R200.00</span>
+      </div>
+      <p class="intro-body">
+        It's Wednesday. You have R200 in your pocket. Your stipend gets paid on Monday.
+        Between now and then — transport, food, data, friends, and the things you didn't plan for.
+        Let's see how you handle it.
+      </p>
+      <button class="btn" id="btnStart">Let's go →</button>
+    </div>
+
+    <!-- SCENARIO -->
+    <div class="screen" id="scr-scenario">
+      <div class="scenario">
+        <span class="day-tag" id="dayTag">Wednesday</span>
+        <h2 class="scenario-title" id="scTitle"></h2>
+        <div class="scenario-body" id="scBody"></div>
+      </div>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <!-- OUTCOME -->
+    <div class="screen" id="scr-outcome">
+      <div class="outcome">
+        <div class="outcome-pick" id="outPick"></div>
+        <div class="outcome-text" id="outText"></div>
+        <div class="actions">
+          <button class="btn" id="btnNext">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRADE-OFF MACHINE -->
+    <div class="screen" id="scr-tom">
+      <div class="tom">
+        <div class="tom-mark">✦ Trade-Off Machine ✦</div>
+        <h2 class="tom-head" id="tomHead">Let's pause for a second.</h2>
+        <p class="tom-body" id="tomBody"></p>
+        <ul class="tom-list" id="tomList"></ul>
+        <p class="tom-close" id="tomClose"></p>
+        <div class="actions">
+          <button class="btn gold" id="btnTomNext">I hear you. Keep going →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL -->
+    <div class="screen" id="scr-final">
+      <div class="final">
+        <div class="final-left">
+          <div class="final-head">Your week is done.</div>
+          <div class="final-balance" id="finalBalBox">
+            <div class="lbl">Final balance</div>
+            <div class="num" id="finalBalNum">R0</div>
+          </div>
+          <div class="timeline" id="timeline"></div>
+        </div>
+        <div class="final-right">
+          <div class="tom" style="flex:0 0 auto;padding:14px 18px;">
+            <div class="tom-mark">✦ One last look ✦</div>
+            <p class="tom-body" id="finalTomBody" style="margin-bottom:6px;"></p>
+            <p class="tom-close" id="finalTomClose" style="font-size:0.85rem;"></p>
+          </div>
+          <div class="skill-card">
+            <span class="skill-dot"></span>
+            <span class="skill-name">Financial Literacy</span>
+            <div class="skill-desc">
+              Managing your money carefully. Understanding wants versus needs.
+              Setting financial goals. And making intentional decisions — especially
+              when the pressure is on and the plan falls apart.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="sr" id="sr" aria-live="polite"></div>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────
+   Five Days, R200 — state + content
+   ────────────────────────────────────────────────────────── */
+
+const DAYS = [
+  {
+    id: 1,
+    key: 'wed',
+    label: 'Wednesday',
+    dayTag: 'Day 1 · Wednesday',
+    title: 'The Deal',
+    body: `Your friend messages you: "I'm buying a 1GB data bundle for R49. Want to split a 2GB one for R79? You'd get 1GB for R39.50 instead of R49." Your data ran out yesterday. You've been surviving on school WiFi.`,
+    choices: [
+      { label: 'Split the bundle with your friend', cost: 39.50, short: 'Split a data bundle',
+        out: `Smart deal — you saved R9.50 and you've got data for the week. But that's a fifth of your budget on Day 1.` },
+      { label: 'Buy your own 1GB bundle', cost: 49, short: 'Bought a 1GB bundle',
+        out: `Data sorted. But you paid full price — R9.50 more than you needed to.` },
+      { label: 'Survive on school WiFi until Monday', cost: 0, short: 'Skipped the data deal',
+        out: `No data, no cost. You'll manage — but group chats, homework resources, and that assignment link your teacher sent are all going to be harder to access.` }
+    ]
+  },
+  {
+    id: 2,
+    key: 'thu',
+    label: 'Thursday',
+    dayTag: 'Day 2 · Thursday',
+    title: "The Birthday",
+    body: `It's Thabo's birthday on Saturday. The group chat is organising a braai at his place. Everyone's putting in R40 for meat and drinks. You want to go — Thabo's one of your closest friends.`,
+    choices: [
+      { label: 'Put in R40', cost: 40, short: 'Put R40 in for the braai',
+        out: `You're in. Thabo's happy, the squad's happy. But your budget just got a lot tighter.` },
+      { label: "Put in R20 and tell them you're short this month", cost: 20, short: 'Put in R20 (told them honest)',
+        out: `Honest move. Most of your friends get it — everyone's been there. Thabo says "just come, bro."` },
+      { label: "Tell them you can't make it this time", cost: 0, short: 'Skipped the braai',
+        out: `You save the money. But you miss the braai. That one stings a little — especially when the photos hit the group chat on Sunday.` }
+    ]
+  },
+  {
+    id: 3,
+    key: 'fri',
+    label: 'Friday',
+    dayTag: 'Day 3 · Friday',
+    title: 'The Temptation',
+    body: `Someone at school is selling decent second-hand earphones for R80. Yours broke two weeks ago and you've been borrowing your sister's. They say they won't hold them past today — "someone else wants them."`,
+    choices: [
+      { label: 'Buy them for R80', cost: 80, short: 'Bought the earphones',
+        out: `Sorted. Your own earphones again. But that was a big chunk — and you're only halfway through the week.` },
+      { label: "Offer R50 and see if they'll take it", cost: 50, short: 'Negotiated earphones down to R50',
+        out: `They think about it... and say fine. You just negotiated. Your earphones cost R30 less than the asking price.` },
+      { label: 'Pass — you can wait', cost: 0, short: 'Passed on the earphones',
+        out: `Hard to let them go. But your sister's earphones work, even if it's annoying. The money stays in your pocket.` }
+    ]
+  },
+  {
+    id: 3.5,
+    key: 'fri-pm',
+    label: 'Still Friday',
+    dayTag: 'Day 3½ · Friday afternoon',
+    title: 'The Disruption',
+    body: `School's out. You get to the taxi rank. The fare is usually R20, but the driver says R30 today — "petrol went up." You're standing at the rank. It's 3:45pm and it's getting late.`,
+    choices: [
+      { label: 'Pay the R30', cost: 30, short: 'Paid the taxi fare',
+        out: `Home safe. But you just paid 50% more than normal for the same ride. That happens more often than anyone warns you about.` },
+      { label: "Wait it out — maybe the next driver charges normal", cost: 20, short: 'Waited for a cheaper taxi',
+        out: `You wait 30 minutes. Next taxi pulls in — R20, normal fare. You saved R10, but you got home late and your mom's been calling. Sometimes patience pays; sometimes it just costs you time.` },
+      { label: "Call someone for a lift — costs airtime", cost: 5, short: 'Called for a lift (R5 airtime)',
+        out: `You call. They pick up. Lift sorted. Cost you R5 in airtime and a favour you'll owe later. Not every cost shows up in your balance.` }
+    ]
+  },
+  // TOM marker handled in flow
+  {
+    id: 4,
+    key: 'sat',
+    label: 'Saturday',
+    dayTag: 'Day 4 · Saturday',
+    title: 'The Unexpected',
+    body: `Your phone screen cracks. Not badly — but the touch doesn't work properly on one corner. The repair guy at the mall says R120. You can still use it, just awkwardly. But it's getting worse every time you put it in your pocket.`,
+    choices: [
+      { label: 'Fix it now — R120', cost: 120, short: 'Fixed the screen',
+        out: (bal) => {
+          if (bal < 120) {
+            const debt = (120 - bal).toFixed(0);
+            return `You don't have enough. You'd need to borrow R${debt} from someone. Your week starts in the red — that's a debt you carry into next week.`;
+          }
+          return `Phone's sorted. But that was a big chunk — your budget is much tighter now.`;
+        }},
+      { label: 'Leave it — it still works, mostly', cost: 0, short: 'Left the screen for now',
+        out: `You keep your money. But every time you use your phone, that dead corner reminds you. Sometimes the cheapest option now is the most expensive option later.` },
+      { label: 'Ask a family member to help with the cost', cost: 40, short: 'Asked for help, paid R40',
+        out: `You put in what you can. Someone else covers the rest. That took courage — asking for help with money isn't easy. But knowing when you can't do it alone is part of managing money well.` }
+    ]
+  },
+  {
+    id: 5,
+    key: 'sun',
+    label: 'Sunday',
+    dayTag: 'Day 5 · Sunday',
+    title: 'The Quiet Day',
+    body: null, // dynamic
+    choices: null // dynamic
+  }
+];
+
+const state = {
+  balance: 200,
+  history: [],   // {dayId, dayLabel, short, cost}
+  step: 0,       // index into flow
+  flow: [],      // built at start
+  preTomSpent: 0
+};
+
+/* ──────────────────────────────────────────────────────────
+   Flow builder
+   ────────────────────────────────────────────────────────── */
+function buildFlow(){
+  state.flow = [
+    {type:'day', dayIdx:0},
+    {type:'day', dayIdx:1},
+    {type:'day', dayIdx:2},
+    {type:'day', dayIdx:3},   // 3.5
+    {type:'tom'},
+    {type:'day', dayIdx:4},   // Saturday
+    {type:'day', dayIdx:5},   // Sunday
+    {type:'final'}
+  ];
+}
+
+/* ──────────────────────────────────────────────────────────
+   Money formatting
+   ────────────────────────────────────────────────────────── */
+function fmtR(n){
+  if (n == null) return 'R0';
+  const abs = Math.abs(n);
+  const hasCents = Math.round(abs*100) % 100 !== 0;
+  const sign = n < 0 ? '-' : '';
+  return sign + 'R' + (hasCents ? abs.toFixed(2) : Math.round(abs).toString());
+}
+function fmtCost(c){
+  if (c === 0) return 'R0';
+  return '-' + fmtR(c);
+}
+
+/* ──────────────────────────────────────────────────────────
+   Balance display
+   ────────────────────────────────────────────────────────── */
+function updateBalance(animate=true){
+  const box = document.getElementById('balanceBox');
+  const num = document.getElementById('balNum');
+  num.textContent = fmtR(state.balance);
+  box.classList.toggle('low', state.balance > 0 && state.balance < 50);
+  box.classList.toggle('neg', state.balance <= 0);
+  if (animate){
+    box.classList.add('flash');
+    setTimeout(()=>box.classList.remove('flash'), 600);
+  }
+  announce(`Balance: ${fmtR(state.balance)}`);
+}
+
+function announce(msg){
+  document.getElementById('sr').textContent = msg;
+}
+
+/* ──────────────────────────────────────────────────────────
+   Day step dots
+   ────────────────────────────────────────────────────────── */
+function renderDots(currentDayId){
+  const wrap = document.getElementById('daystep');
+  wrap.innerHTML = '';
+  const dayIds = [1,2,3,4,5];
+  for (const id of dayIds){
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    if (id < Math.floor(currentDayId)) dot.classList.add('done');
+    else if (id === Math.floor(currentDayId)) dot.classList.add('now');
+    wrap.appendChild(dot);
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Screen switching
+   ────────────────────────────────────────────────────────── */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ──────────────────────────────────────────────────────────
+   Start
+   ────────────────────────────────────────────────────────── */
+document.getElementById('btnStart').addEventListener('click', ()=>{
+  buildFlow();
+  document.getElementById('topbar').style.display = 'flex';
+  updateBalance(false);
+  advance();
+});
+
+/* ──────────────────────────────────────────────────────────
+   Advance through flow
+   ────────────────────────────────────────────────────────── */
+function advance(){
+  const node = state.flow[state.step];
+  if (!node) return;
+  if (node.type === 'day'){
+    renderDay(DAYS[node.dayIdx]);
+  } else if (node.type === 'tom'){
+    renderTom();
+  } else if (node.type === 'final'){
+    renderFinal();
+  }
+}
+
+/* ──────────────────────────────────────────────────────────
+   Day rendering
+   ────────────────────────────────────────────────────────── */
+function renderDay(day){
+  // dynamic Day 5
+  if (day.id === 5){
+    const {body, choices} = buildDay5();
+    day._body = body;
+    day._choices = choices;
+  }
+
+  document.getElementById('dayLabel').textContent = day.label;
+  document.getElementById('dayTag').textContent = day.dayTag;
+  document.getElementById('scTitle').textContent = day.title;
+  document.getElementById('scBody').innerHTML = `<p>${escapeHTML(day._body || day.body)}</p>`;
+  renderDots(day.id);
+
+  const choices = day._choices || day.choices;
+  const wrap = document.getElementById('choices');
+  wrap.innerHTML = '';
+  choices.forEach((c, idx)=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.innerHTML = `
+      <span class="choice-text">${escapeHTML(c.label)}</span>
+      <span class="choice-cost ${c.cost===0?'zero':''}">${fmtCost(c.cost)}</span>`;
+    btn.addEventListener('click', ()=>pickChoice(day, c));
+    wrap.appendChild(btn);
+  });
+
+  show('scr-scenario');
+}
+
+function pickChoice(day, choice){
+  // Apply cost
+  state.balance = Math.round((state.balance - choice.cost) * 100) / 100;
+  state.history.push({
+    dayId: day.id,
+    dayLabel: day.label,
+    short: choice.short,
+    cost: choice.cost
+  });
+  updateBalance(true);
+
+  // Outcome text (may be a function for dynamic Day 4)
+  let outText = choice.out;
+  if (typeof outText === 'function'){
+    outText = outText(state.balance + choice.cost); // balance before deduction
+  }
+
+  document.getElementById('outPick').textContent = choice.label;
+  document.getElementById('outText').textContent = outText;
+  show('scr-outcome');
+}
+
+document.getElementById('btnNext').addEventListener('click', ()=>{
+  state.step++;
+  advance();
+});
+
+/* ──────────────────────────────────────────────────────────
+   Dynamic Day 5
+   ────────────────────────────────────────────────────────── */
+function buildDay5(){
+  const bal = state.balance;
+  let body;
+  let choices;
+  const Rx = fmtR(bal);
+
+  if (bal > 50){
+    body = `Nothing urgent today. No crises, no group chats asking for money, no deals. Just you and whatever's left.\n\nYou have ${Rx} left. Monday is tomorrow. That's more than a lot of people have at the end of the week.`;
+  } else if (bal >= 20){
+    body = `Nothing urgent today. No crises, no deals. Just you and whatever's left.\n\nYou have ${Rx} left. Tight, but you made it. Monday is tomorrow.`;
+  } else if (bal >= 1){
+    body = `Nothing urgent today. Just you and whatever's left.\n\nYou have ${Rx} left. It's not much — but it's not nothing. You stretched R200 across five days.`;
+  } else {
+    body = `Nothing urgent today. Just you and the maths.\n\nYou're in the red by ${fmtR(Math.abs(bal))}. It happens. The question isn't how you got here — it's what you do differently next time.`;
+  }
+
+  if (bal > 0){
+    choices = [
+      { label: "Save whatever's left for next week", cost: 0, short: 'Saved the rest',
+        out: `Future-you says thanks. Even R20 saved is R20 you don't have to find next week.` },
+      { label: "Buy yourself something small — you earned it", cost: Math.min(20, Math.max(5, Math.round(bal*0.4))), short: 'Bought yourself a small treat',
+        out: `A treat. You made it through the week. Sometimes spending on yourself isn't a failure — it's a reward for managing everything else.` },
+      { label: "Set it aside for Monday's transport", cost: 0, short: "Set aside for Monday's taxi",
+        out: `Practical. You know what Monday costs. Sorting transport before anything else is a power move.` }
+    ];
+  } else {
+    choices = [
+      { label: "Plan how to cover the debt on Monday", cost: 0, short: 'Planned to cover the debt',
+        out: `Smart. You can't undo this week, but you can face next week with a plan instead of panic.` },
+      { label: "Ask someone for a small loan to start the week", cost: 0, short: 'Asked for a small loan',
+        out: `No shame in it. But track it — because borrowed money is future money already spent.` },
+      { label: "Just get through Monday and figure it out from there", cost: 0, short: 'Will figure Monday out',
+        out: `One day at a time. That's okay. Not every week goes to plan.` }
+    ];
+  }
+
+  return {body, choices};
+}
+
+/* ──────────────────────────────────────────────────────────
+   Trade-Off Machine
+   ────────────────────────────────────────────────────────── */
+function renderTom(){
+  const spent = +(200 - state.balance).toFixed(2);
+  state.preTomSpent = spent;
+
+  document.getElementById('tomBody').textContent =
+    `You've spent ${fmtR(spent)} in three days. You started with R200. Here's what ${fmtR(spent)} looks like in other parts of your life:`;
+
+  const list = buildReframes(spent, 4);
+  const ul = document.getElementById('tomList');
+  ul.innerHTML = '';
+  list.forEach(item=>{
+    const li = document.createElement('li');
+    li.textContent = '≈ ' + item;
+    ul.appendChild(li);
+  });
+
+  document.getElementById('tomClose').textContent =
+    `None of your choices were wrong. But every rand you spend is a rand that can't do something else. That's not guilt — that's just how money works.`;
+
+  show('scr-tom');
+}
+
+function buildReframes(spent, count){
+  const items = [];
+  const dataM = +(spent / 49).toFixed(1);
+  const taxi = Math.floor(spent / 25);
+  const tuck = Math.floor(spent / 30);
+  const airtime = Math.floor(spent / 10);
+  const supplies = Math.floor(spent / 35);
+  const annual = Math.round(spent * 52);
+
+  const candidates = [
+    { val: dataM, text: `${dataM} × 1GB data bundle${dataM===1?'':'s'}` },
+    { val: taxi, text: `${taxi} taxi ride${taxi===1?'':'s'} home` },
+    { val: tuck, text: `${tuck} tuck shop lunch${tuck===1?'':'es'}` },
+    { val: airtime, text: `${airtime} airtime top-up${airtime===1?'':'s'} (R10)` },
+    { val: supplies, text: `${supplies} pen & notebook set${supplies===1?'':'s'}` }
+  ];
+
+  candidates
+    .filter(c => c.val >= 1)
+    .sort((a,b) => b.val - a.val)
+    .slice(0, count - 1)
+    .forEach(c => items.push(c.text));
+
+  items.push(`${fmtR(spent)}/week for a year = ${fmtR(annual)} saved`);
+  return items;
+}
+
+document.getElementById('btnTomNext').addEventListener('click', ()=>{
+  state.step++;
+  advance();
+});
+
+/* ──────────────────────────────────────────────────────────
+   Final screen
+   ────────────────────────────────────────────────────────── */
+function renderFinal(){
+  const bal = state.balance;
+  const spent = +(200 - bal).toFixed(2);
+
+  document.getElementById('dayLabel').textContent = 'Done';
+  renderDots(5);
+
+  const balBox = document.getElementById('finalBalBox');
+  balBox.classList.toggle('neg', bal < 0);
+  document.getElementById('finalBalNum').textContent = fmtR(bal);
+
+  // Timeline
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  state.history.forEach(h => {
+    const row = document.createElement('div');
+    row.className = 'tl-row';
+    const dayShort = ({1:'Wed',2:'Thu',3:'Fri',3.5:'Fri pm',4:'Sat',5:'Sun'})[h.dayId];
+    row.innerHTML = `
+      <span class="tl-day">${dayShort}</span>
+      <span class="tl-text">${escapeHTML(h.short)}</span>
+      <span class="tl-amt ${h.cost>0?'spend':''}">${fmtCost(h.cost)}</span>`;
+    tl.appendChild(row);
+  });
+  const totalRow = document.createElement('div');
+  totalRow.className = 'tl-total';
+  totalRow.innerHTML = `<span>Total spent</span><span>${fmtR(spent)}</span>`;
+  tl.appendChild(totalRow);
+
+  // Final TOM — pick one impactful reframe + annual
+  const reframes = buildReframes(spent, 2); // returns 1 + annual
+  const annual = Math.round(spent * 52);
+  document.getElementById('finalTomBody').textContent =
+    `You spent ${fmtR(spent)} this week. That's ≈ ${reframes[0]}. ${fmtR(spent)} saved every week for a year = ${fmtR(annual)}.`;
+  document.getElementById('finalTomClose').textContent =
+    `Not every rand needs to be saved. But every rand is a choice. And now you see yours clearly.`;
+
+  show('scr-final');
+  fireCompletion();
+}
+
+// Completion signal fires automatically when the final screen renders —
+// the platform's own Done button handles slide progression, so no extra button needed here.
+function fireCompletion(){
+  try {
+    if (window.parent && window.parent !== window){
+      window.parent.postMessage({type:'kula-complete', app:'five-days-r200', balance: state.balance}, '*');
+    }
+  } catch(e){}
+}
+
+/* ──────────────────────────────────────────────────────────
+   Utils
+   ────────────────────────────────────────────────────────── */
+function escapeHTML(s){
+  return String(s).replace(/[&<>"']/g, m =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+</script>
+</body>
+</html>
